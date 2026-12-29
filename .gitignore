@@ -15,4 +15,12 @@ data*/
 *.csv
 *.pdf
 private*
-simulated_data/
+# simulated example input (invented animals); outputs written next to it stay ignored
+!simulated_data/blup_LL/PedLL.ped
+!simulated_data/blup_LL/datLL.dat
+!simulated_data/blup_LL/blupf90.log
+!simulated_data/blup_LL/EBV_ACC.xlsx
+!simulated_data/blup_YY/PedYY.ped
+!simulated_data/blup_YY/datYY.dat
+!simulated_data/blup_YY/blupf90.log
+!simulated_data/blup_YY/EBV_ACC.xlsx
