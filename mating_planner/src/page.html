@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pig mating planner</title>
+<meta name="claude:search" content="Mating planner with selection index for pig herds (MateSel style). Load a pedigree with an index column and a mating list, set target Ne or target degrees, and get three boar options per dam with offspring index and expected inbreeding. Tabs for mating list, charts, boars and kinship. Exports to Excel. Plain grey desktop-software look with a settings column on the left and grid tables.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1e1e1e);--card:light-dark(#fff,#2a2a2a);--ink:light-dark(#111,#e4e4e4);--mut:light-dark(#555,#aaa);--line:light-dark(#c8c8c8,#474747);--soft:light-dark(#ececec,#2d2d2d);
+--plan:light-dark(#1f5fa8,#6aaef0);--now:light-dark(#c8261c,#ff7a6b);--ref:light-dark(#a3a3a3,#777);--acc:#ffd84d;--focus:light-dark(#1f5fa8,#6aaef0);
+--c0:light-dark(#c96a12,#d67f31);--c1:light-dark(#6d56a5,#9d86d8);--c2:light-dark(#00866c,#00a888);--c3:light-dark(#a87400,#d28e05);--c4:light-dark(#777,#999);
+--h0:light-dark(#fdf3ee,#2b2624);--h1:light-dark(#f9cdb9,#57332a);--h2:light-dark(#f19a7c,#8f4634);--h3:light-dark(#d2473a,#d4614a);--h4:light-dark(#7d0f14,#ffc0ab)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "Segoe UI",Tahoma,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:14px}h2,h3{font-size:13px;font-weight:700}h2{margin-bottom:4px}h3{margin:14px 0 4px}
+button,.file,input,select{font:inherit;color:inherit;min-height:26px;border:1px solid var(--line);border-radius:2px;background:var(--card)}
+button,.file{padding:2px 10px;cursor:pointer;background:var(--soft);display:inline-flex;align-items:center}
+button:hover,.file:hover{border-color:var(--mut)}button:disabled{opacity:.45;cursor:default}
+input,select{padding:2px 5px;width:100%}input[type=checkbox]{width:15px;min-height:15px;margin:0;vertical-align:middle}input[type=range]{padding:0;min-height:20px;border:0;background:none}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+:focus-visible,.file:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px;background:var(--soft);border-bottom:1px solid var(--line)}
+.bar .file,.bar button{background:var(--card)}.bar h1{margin-right:10px}#ds{color:var(--mut);margin-left:auto}
+#msg{padding:6px 10px;border-bottom:1px solid var(--line);background:light-dark(#fffbe0,#3a351c);white-space:pre-line}#msg.err{background:light-dark(#fde4e1,#4a2220)}
+.app{display:grid;grid-template-columns:216px minmax(0,1fr);align-items:start}
+aside{padding:10px;border-right:1px solid var(--line);align-self:stretch}
+aside label{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:6px;align-items:center;margin-top:5px}aside label.wide{grid-template-columns:minmax(0,1fr)}
+aside h2{margin:16px 0 2px}aside h2:first-child{margin-top:0}
+main{padding:0 10px 30px}
+.tabs{display:flex;flex-wrap:wrap;align-items:flex-end;border-bottom:1px solid var(--line);margin:8px 0 10px}
+.tabs [data-tab]{border-radius:0;border-bottom:0;margin:0 -1px -1px 0;padding:4px 14px}.tabs [aria-selected=true]{background:var(--bg);font-weight:700;border-bottom:1px solid var(--bg)}
+#seg{margin:0 0 4px auto;display:flex;align-items:center;gap:4px}#seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:12px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 26px}
+.tools{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}.tools input{width:170px}.tools select{width:auto}
+.key{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mut);font-size:12px;margin-bottom:4px}.key i{display:inline-block;width:10px;height:10px;margin-right:5px}
+.scroll{overflow:auto}.note{color:var(--mut);font-size:12px;margin:4px 0}
+table{border-collapse:separate;border-spacing:0;border-top:1px solid var(--line);border-left:1px solid var(--line);font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:2px 5px;white-space:nowrap;text-align:left;height:24px}
+th{background:var(--soft);font-weight:600}td.n,th.n{text-align:right}th.c{text-align:center}
+#res{width:100%}#res td,#res th{padding:2px 4px}
+#planbox{max-height:calc(100vh - 150px);min-height:420px}#plan{width:100%}#plan thead tr:first-child th{position:sticky;top:0;z-index:2}#plan thead tr+tr th{position:sticky;top:24px;z-index:2}
+#plan tbody tr{cursor:pointer}#plan tbody tr:hover td{background:var(--soft)}#plan tr.sel td{background:light-dark(#d6e6f7,#23405e)!important}
+#plan td:first-child{position:sticky;left:0;background:var(--bg);z-index:1}#plan thead th:first-child{left:0;z-index:3}
+td button{min-height:20px;padding:0;border:0;background:none}td button[data-use]{color:var(--plan)}td button[data-use]:hover{text-decoration:underline}
+.res.Limit{color:light-dark(#8a5a00,#ffc14d);font-weight:700}.res.Do_not_mate{color:var(--now);font-weight:700}
+#usage input[type=number]{width:58px;min-height:20px}#usage tr.off td{color:var(--mut)}
+.trk{display:flex;height:12px;position:relative}.trk i{display:block;height:100%}
+#ins table{width:100%}#ins tr.on td{background:light-dark(#d6e6f7,#23405e)}#ins .tools{margin:8px 0 0}
+svg{display:block;width:100%;overflow:visible}svg text{fill:var(--mut);font:12px "Segoe UI",Tahoma,Arial,sans-serif}svg text.k{fill:var(--ink)}
+[data-act]{cursor:pointer}
+#tip{position:fixed;z-index:9;pointer-events:none;background:light-dark(#ffffe1,#3b3b2e);color:var(--ink);border:1px solid var(--mut);padding:3px 6px;font-size:12px;white-space:pre-line;max-width:260px;display:none}
+.help{max-width:68ch}.help p{margin:0 0 10px}
+@media(max-width:1120px){.duo{grid-template-columns:minmax(0,1fr)}#ins{max-width:460px}#planbox{max-height:520px}}
+@media(max-width:820px){.app,.grid{grid-template-columns:minmax(0,1fr)}aside{border-right:0;border-bottom:1px solid var(--line)}#ds{margin-left:0;width:100%}}
+@media(pointer:coarse),(max-width:640px){button,.file,input,select{min-height:44px}input,select{font-size:16px}input[type=checkbox]{width:24px;min-height:24px}td button,#usage input[type=number]{min-height:40px}.tabs [data-tab]{padding:4px 10px}#seg{width:100%;margin:4px 0}aside label{grid-template-columns:minmax(0,1fr) 130px}#plan thead tr+tr th{top:24px}}
+</style>
+</head>
+<body>
+<div class="bar"><h1>Pig mating planner</h1><label class="file">Open pedigree...<input type="file" id="fp" accept=".xlsx,.xls,.csv,.ped,.txt" multiple></label><label class="file">Open mating list...<input type="file" id="fl" accept=".xlsx,.xls,.csv"></label><button id="exp">Export Excel</button><button id="reset">Reset to example</button><span id="ds"></span></div>
+<div id="msg" role="status" hidden></div>
+<div class="app"><aside>
+<h2>Settings</h2>
+<label>Balance by<select id="mode"><option value="ne">Ne</option><option value="deg">Degrees</option></select></label>
+<label id="lne" title="50 lets mean kinship rise 1% per generation">Target Ne<input type="number" id="ne" min="10" max="1000" step="5"></label>
+<label id="ldeg" class="wide"><span>Target degrees: <span id="degv"></span></span><input type="range" id="deg" min="0" max="90" step="1"><span class="note">0 = index, 90 = least kinship</span></label>
+<label>Max dams / boar<input type="number" id="cap" min="1" max="500" step="1"></label>
+<label title="0 lets low-index boars rest">Min dams / boar<input type="number" id="minm" min="0" max="50" step="1"></label>
+<label title="Pairs at or above this F are avoided">F limit, %<input type="number" id="lim" min="0.5" max="25" step="0.25"></label>
+<label title="Order of the backup boars. Highest index stays under the F limit.">Options 2, 3<select id="alt"><option value="f">Low F</option><option value="i">High index</option></select></label>
+<label id="lcol">Index column<select id="col"></select></label>
+<label id="lpen" title="Semen moves between farms only if F drops by this much">Transfer pen., %<input type="number" id="pen" min="0" max="50" step="0.1"></label>
+<h2>Result</h2><div class="scroll"><table id="res"></table></div>
+</aside><main>
+<div class="tabs"><div role="tablist" aria-label="Views" style="display:flex;flex-wrap:wrap"><button role="tab" data-tab="plan">Mating list</button><button role="tab" data-tab="charts">Charts</button><button role="tab" data-tab="boars">Boars</button><button role="tab" data-tab="kin">Kinship</button><button role="tab" data-tab="help">Help</button></div><div id="seg" role="group" aria-label="Breed"></div></div>
+<div data-pane="plan"><div class="duo"><div><div class="tools"><input id="q" type="search" placeholder="Find ID" aria-label="Find dam or boar ID"><select id="show" aria-label="Filter matings"><option value="">All dams</option><option value="pin">Changed by hand</option><option value="warn">Limit or Do_not_mate</option><option value="skip">Not mated</option></select><button id="undo">Undo</button><button id="redo">Recalculate</button><button id="clear">Clear changes</button><button id="copy">Copy table</button></div>
+<div class="scroll" id="planbox" tabindex="0" aria-label="Mating list table"><table id="plan"></table></div><p class="note">Click a boar under option 2 or 3 to use it. Boars marked * are fixed and stay when you recalculate.</p></div><div id="ins"></div></div></div>
+<div data-pane="charts" class="grid">
+<div><h2>Offspring index vs. mean kinship</h2><div class="key" id="fkey"></div><svg id="front" height="320" role="img" aria-label="Frontier of mean offspring index against mean kinship of parents"></svg></div>
+<div><h2>Offspring index vs. offspring F, all pairs</h2><div class="key"><span><i style="background:var(--plan)"></i>in plan</span><span><i style="background:var(--ref)"></i>other pairs</span></div><svg id="scat" height="320" role="img" aria-label="Offspring index against offspring F for every pair"></svg></div>
+<div><h2>Offspring index, % of matings</h2><div class="key"><span><i style="background:var(--plan)"></i>plan</span><span><i style="background:var(--ref)"></i>equal boar use</span></div><svg id="hidx" height="210" role="img" aria-label="Distribution of offspring index"></svg></div>
+<div><h2>Offspring F (%), % of matings</h2><div class="key"><span><i style="background:var(--plan)"></i>plan</span><span><i style="background:var(--ref)"></i>random mating</span></div><svg id="hist" height="210" role="img" aria-label="Distribution of expected offspring F"></svg></div>
+<div><h2>Other settings, same dams and boars</h2><div class="scroll"><table id="scen"></table></div></div>
+</div>
+<div data-pane="boars"><div class="key" id="ukey"></div><div class="scroll"><table id="usage"></table></div><p class="note">Untick a boar to leave it out. Max overrides the general maximum for that boar.</p></div>
+<div data-pane="kin"><div class="key" id="hkey"></div><div class="scroll"><svg id="heat" role="img" aria-label="Kinship heatmap, boars by dams"></svg></div><p class="note">Columns are dams, rows are boars by index. Click a cell to see the pair in the mating list.</p></div>
+<div data-pane="help" class="help"><p><b>Pedigree file.</b> Excel or CSV with ID, Sire, Dam, DOB, Sex and an index column such as Index. With several columns starting with Index, SI or EBV you can pick one. A .ped file, or a separate file with ID and index, also works.</p><p><b>Mating list.</b> Excel with ID, Sex (Boar, Gilt, Sow, or M, F) and Breed. Farm, Status and TB Total are read if present. The two files can be opened in any order and stay on this computer.</p><p><b>Method.</b> As optiSel_pig.R, per breed: highest mean index under the kinship ceiling for the target Ne (optiSel max.BV), whole matings per boar, then Hungarian allocation for the lowest offspring F. One mating per dam. Offspring index is the mean of both parents. Kinship rise is per generation and Ne = 1 / (2 x rise). TB Total is shown only.</p><p><b>Result.</b> OK is below the F limit, Limit is from the F limit up to 12.5%, Do_not_mate is 12.5% or more.</p></div>
+</main></div><div id="tip"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+{
+const DATA = /*DATA*/;
+const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const pc = (x, d = 2) => (100 * x).toFixed(d) + '%', HIGH = 0.125, KEY = 'pig-mating-planner-v1', n1 = x => x.toFixed(1);
+const limF = () => st.set.lim / 100, result = f => f >= Math.max(HIGH, limF()) ? 'Do_not_mate' : f >= limF() ? 'Limit' : 'OK';
+const ascii = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0111/g, 'd').replace(/\u0110/g, 'D').trim().replace(/\s+/g, '_');
+const sent = s => { s = ascii(s); return s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : ''; };
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+
+/* ---- state ----  raw list rows: [id, M|F, breed, status, farm, tb]; vals: id -> index columns */
+let full = null, ped, kin, K, ix, info, all, breeds, farms, st, hist = [], res = {}, view = '', sel = {dam: '', boar: ''};
+const SET = {mode: 'ne', ne: 50, deg: 30, cap: 15, minm: 1, lim: 6.25, alt: 'f', col: 0, pen: 0.5};
+const fresh = () => ({name: DATA.name, pedN: DATA.pedN, cols: DATA.cols, raw: DATA.list.map(r => [r[0], r[1], r[2], r[3], r[4], r[6]]), vals: Object.fromEntries(DATA.list.map(r => [r[0], r[5]])), anc: DATA.anc, set: {...SET}, off: [], lim: {}, pins: {}, skip: [], plan: null});
+const k = (a, b) => K[ix.get(a)][ix.get(b)], I = x => info.get(x).idx, farm = x => info.get(x).farm, breed = x => info.get(x).breed;
+const say = (t, err) => { $('msg').hidden = !t; $('msg').textContent = t || ''; $('msg').className = err ? 'err' : ''; };
+const FORM = ['mode', 'ne', 'deg', 'cap', 'minm', 'lim', 'alt', 'col', 'pen'];
+function showSet() {
+  $('col').innerHTML = st.cols.map((c, i) => `<option value="${i}">${esc(c)}</option>`).join('');
+  FORM.forEach(i => $(i).value = st.set[i]); $('degv').textContent = st.set.deg;
+  $('lne').hidden = st.set.mode !== 'ne'; $('ldeg').hidden = st.set.mode !== 'deg'; $('lcol').hidden = st.cols.length < 2; $('lpen').hidden = farms.length < 2;
+}
+/* returns notes on animals left out or without an index */
+function load(s) {
+  const P = new Map(s.anc.map(a => [a[0], {s: a[1], d: a[2], sex: a[3], y: a[4]}])), rows = s.raw.filter(r => P.has(r[0])), out = s.raw.filter(r => !P.has(r[0])).map(r => r[0]), noidx = [];
+  if (!rows.some(r => r[1] === 'M') || !rows.some(r => r[1] === 'F')) throw new Error(out.length ? `${out.length} of ${s.raw.length} animals in the list are not in the loaded pedigree (${out.slice(0, 5).join(', ')}). Load the pedigree that contains them.` : 'The mating list needs at least one male and one female.');
+  const ids = rows.map(r => r[0]), kk = Engine.kinship(P, ids), c = s.set.col, val = id => { const v = s.vals[id] && s.vals[id][c]; return typeof v === 'number' && isFinite(v) ? v : null; };
+  ped = P; kin = kk; K = kk.K; ix = new Map(ids.map((v, i) => [v, i])); info = new Map(); all = ids;
+  const fs = [...new Set(rows.map(r => r[4]).filter(Boolean))], one = fs.length === 1 ? fs[0] : '';   // blank farm = the only farm in the list
+  const avg = {}; rows.forEach(r => { const v = val(r[0]); if (v !== null) (avg[r[2]] = avg[r[2]] || []).push(v); });
+  rows.forEach(r => { let v = val(r[0]); if (v === null) { noidx.push(r[0]); v = mean(avg[r[2]] || []); } info.set(r[0], {sex: r[1], breed: r[2], status: r[3], farm: r[4] || one, tb: r[5], idx: v}); });
+  breeds = [...new Set(rows.map(r => r[2]))].sort(); farms = fs; st = s; if (!breeds.includes(view)) view = breeds[0]; sel = {dam: '', boar: ''};
+  showSet();
+  return [out.length ? `${out.length} animals are not in the pedigree and were left out: ${out.slice(0, 10).join(', ')}` : '', noidx.length ? `${noidx.length} animals have no index and got the mean of their breed: ${noidx.slice(0, 10).join(', ')}` : ''].filter(Boolean);
+}
+const males = b => all.filter(i => info.get(i).sex === 'M' && breed(i) === b).sort((x, y) => I(y) - I(x)), females = b => all.filter(i => info.get(i).sex === 'F' && breed(i) === b);
+const actB = b => males(b).filter(i => !st.off.includes(i)), actD = b => females(b).filter(i => !st.skip.includes(i));
+const target = () => st.set.mode === 'ne' ? {ne: st.set.ne} : {deg: st.set.deg};
+const solve = (b, tgt, pins = st.pins) => Engine.optimise({dams: actD(b), boars: actB(b), k, index: I, moves, cap: st.set.cap, minM: st.set.minm, penalty: st.set.pen / 100, limitF: limF(), target: tgt, locks: new Map(actD(b).filter(d => pins[d]).map(d => [d, pins[d]])), limits: new Map(Object.entries(st.lim))});
+/* figures of a set of matings Map dam -> boar in one breed */
+function stats(b, pick, bal) {
+  const e = [...pick], n = {}, f = e.map(([d, x]) => k(d, x)), g = e.map(([d, x]) => (I(d) + I(x)) / 2); e.forEach(([, x]) => n[x] = (n[x] || 0) + 1);
+  const C = e.length ? bal.value(actB(b).map(x => (n[x] || 0) / (2 * e.length))).C : 0, rise = (C - bal.now) / (1 - bal.now);
+  return {n, f, g, F: mean(f), max: f.length ? Math.max(...f) : 0, G: mean(g), C, rise, ne: rise > 0 ? 1 / (2 * rise) : Infinity, used: Object.keys(n).length, tr: e.filter(([d, x]) => moves(x, d)).length};
+}
+const neT = s => s.ne > 999 ? '999+' : s.ne.toFixed(0);
+function update(opt) {
+  const err = [], old = st.plan; res = {}; const plan = opt || !old ? {} : {...old};
+  for (const b of breeds) { if (!actD(b).length) continue;
+    try { if (!actB(b).length) throw new Error('no boar is available'); const r = res[b] = solve(b, target()); if (opt || !old) r.pick.forEach((x, d) => plan[d] = x); }
+    catch (e) { err.push(`Breed ${b}: ${e.message}`); if (old) females(b).forEach(d => { if (old[d]) plan[d] = old[d]; }); } }
+  st.plan = plan; if (err.length) say(err.join('\n'), true); else if ($('msg').className === 'err') say('');
+  if (!sel.dam || !all.includes(sel.dam) || breed(sel.dam) !== view) sel = {dam: actD(view)[0] || females(view)[0] || '', boar: ''};
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* storage full or blocked */ }
+  render();
+}
+const PART = () => JSON.stringify({off: st.off, lim: st.lim, pins: st.pins, skip: st.skip, plan: st.plan, set: st.set});
+function change(fn, opt) { hist.push(PART()); if (hist.length > 50) hist.shift(); fn(); update(opt); }
+const planPick = b => new Map(actD(b).filter(d => st.plan[d]).map(d => [d, st.plan[d]]));
+function options(d) {
+  const o1 = st.plan[d], L = limF(), low = (a, b) => k(d, a) - k(d, b) || moves(a, d) - moves(b, d) || I(b) - I(a) || (a < b ? -1 : 1);
+  const r = actB(breed(d)).filter(b => b !== o1).sort(st.set.alt === 'i' ? (a, b) => (k(d, a) >= L) - (k(d, b) >= L) || (k(d, a) >= L ? low(a, b) : I(b) - I(a) || low(a, b)) : low);
+  return [o1, r[0], r[1]].filter(Boolean);
+}
+const moves = (b, d) => !!farm(b) && !!farm(d) && farm(b) !== farm(d), xfer = (b, d) => moves(b, d) ? farm(b) + '_to_' + farm(d) : '';
+
+/* ---- rendering ---- */
+let S = null, B = [], Bal = null, tab = 'plan';
+function render() {
+  const nd = all.filter(i => info.get(i).sex === 'F').length;
+  $('ds').textContent = `${st.name}: ${nd} dams, ${all.length - nd} boars | pedigree ${st.pedN.toLocaleString('en-US')} | ${st.cols[st.set.col] || 'no index'}`;
+  $('seg').hidden = breeds.length < 2; $('seg').innerHTML = 'Breed ' + breeds.map(b => `<button data-br="${esc(b)}" aria-pressed="${b === view}">${esc(b)}</button>`).join('');
+  $('undo').disabled = !hist.length; $('clear').disabled = !Object.keys(st.pins).length && !st.skip.length;
+  const all2 = breeds.map(b => { const P = planPick(b), X = actB(b), ok = res[b] && P.size && [...P.values()].every(x => X.includes(x)); return {b, P, X, s: ok ? stats(b, P, res[b].bal) : null}; });
+  const eq = (o, f) => mean([...o.P.keys()].flatMap(d => o.X.map(x => f(d, x)))), row = (t, f, tip = '') => `<tr><td title="${tip}">${t}</td>${all2.map(o => `<td class="n">${o.s ? f(o) : '-'}</td>`).join('')}</tr>`;
+  $('res').innerHTML = `<thead><tr><th></th>${breeds.map(b => `<th class="n">${esc(b)}</th>`).join('')}</tr></thead><tbody>` + row('Matings', o => o.P.size) + row('Boars used', o => `${o.s.used}/${o.X.length}`) + row('Offspring index', o => `<b>${n1(o.s.G)}</b>`) + row('&nbsp; equal boar use', o => n1(eq(o, (d, x) => (I(d) + I(x)) / 2))) + row('Offspring F, %', o => `<b>${(100 * o.s.F).toFixed(2)}</b>`) + row('&nbsp; random mating', o => (100 * eq(o, k)).toFixed(2)) + row('&nbsp; highest', o => (100 * o.s.max).toFixed(2)) + row('At or over F limit', o => o.s.f.filter(f => f >= limF()).length) + row('Kinship rise, %', o => (100 * Math.max(0, o.s.rise)).toFixed(2)) + row('Ne', o => neT(o.s)) + (farms.length > 1 ? row('Semen transfers', o => o.s.tr) : '') + '</tbody>';
+  const cur = all2.find(o => o.b === view), P = cur.P; B = cur.X; Bal = res[view] ? res[view].bal : null; S = cur.s;
+  document.querySelectorAll('[data-pane]').forEach(e => e.hidden = e.dataset.pane !== tab); document.querySelectorAll('[data-tab]').forEach(e => { e.setAttribute('aria-selected', e.dataset.tab === tab); });
+  if (tab === 'plan') { drawPlan(); drawIns(); } else if (tab === 'kin') drawHeat(); else if (tab === 'boars') drawUsage(P);
+  else if (tab === 'charts' && S) { const D = [...P.keys()], rf = D.flatMap(d => B.map(b => k(d, b))), rg = D.flatMap(d => B.map(b => (I(d) + I(b)) / 2)); drawFront(mean(rg)); drawScat(P, D); drawBars('hidx', idxBins(rg), S.g, rg, 'Index'); drawBars('hist', FB, S.f, rf, 'F'); drawScen(P, D); }
+  else if (tab === 'charts') ['front', 'scat', 'hidx', 'hist', 'scen'].forEach(i => $(i).innerHTML = '');
+}
+const W = el => Math.max(280, el.clientWidth || 520);
+const ticks = (a, b, n) => { const raw = (b - a) / n || 1, p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].map(m => m * p).find(v => v >= raw), out = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + s * 1e-6; v += s) out.push(v); return out; };
+function axes(w, h, L, x0, x1, y0, y1, fx, fy, tx, ty) {
+  const T = 26, R = 14, Bt = 46, x = v => L + (v - x0) / (x1 - x0) * (w - L - R), y = v => T + (y1 - v) / (y1 - y0) * (h - T - Bt);
+  return {x, y, svg: `<rect x="${L}" y="${T}" width="${w - L - R}" height="${h - T - Bt}" fill="none" stroke="var(--mut)"/>` + ticks(y0, y1, 5).map(v => `<line x1="${L}" x2="${w - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="1 3"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${fy(v)}</text>`).join('') + ticks(x0, x1, w < 420 ? 4 : 6).map(v => `<text x="${x(v)}" y="${h - 26}" text-anchor="middle">${fx(v)}</text>`).join('') + `<text x="${(L + w - R) / 2}" y="${h - 5}" text-anchor="middle">${tx}</text><text x="0" y="12">${ty}</text>`};
+}
+function drawFront(eqG) {
+  const el = $('front'), w = W(el), h = 330, f = Bal.front, eq = Bal.value(B.map(() => 0.5 / B.length)), ceil = 1 - (1 - Bal.now) * (1 - 1 / (2 * st.set.ne));
+  $('fkey').innerHTML = '<span><i style="background:var(--plan)"></i>best possible (click a point to use it)</span><span><i style="background:var(--now)"></i>this plan</span><span><i style="background:var(--ref)"></i>equal boar use</span>';
+  const xs = [...f.map(p => p.C), S.C, eq.C], ys = [...f.map(p => p.G), S.G, eq.G], xa = Math.min(...xs), xb = Math.max(...xs), ya = Math.min(...ys), yb = Math.max(...ys), px = (xb - xa || 0.001) * 0.07, py = (yb - ya || 1) * 0.1;
+  const a = axes(w, h, 40, xa - px, xb + px, ya - py, yb + py, v => pc(v, 1), v => +v.toFixed(1), 'Mean kinship of the parents', 'Mean offspring index'), {x, y} = a, showC = ceil > xa - px && ceil < xb + px;
+  const cx = x(S.C), cy = y(S.G), right = cx < w - 150;
+  el.innerHTML = a.svg + (showC ? `<line x1="${x(ceil)}" x2="${x(ceil)}" y1="26" y2="${h - 46}" stroke="var(--ink)" stroke-dasharray="4 4"/><text class="k" x="${x(ceil) + (x(ceil) > w - 90 ? -6 : 6)}" y="${h - 54}" text-anchor="${x(ceil) > w - 90 ? 'end' : 'start'}">Ne ${st.set.ne}</text>` : '') +
+    `<polyline fill="none" stroke="var(--plan)" stroke-width="2" points="${f.map(p => x(p.C) + ',' + y(p.G)).join(' ')}"/>` +
+    f.map(p => { const d = Math.round(p.deg), rise = (p.C - Bal.now) / (1 - Bal.now); return `<g data-act data-deg="${d}" tabindex="0" role="button" aria-label="Plan at ${d} degrees" data-tip="${`${d} degrees\nIndex ${n1(p.G)}\nKinship ${pc(p.C)}${rise > 0 ? `\nNe ${Math.min(999, 1 / (2 * rise)).toFixed(0)}` : ''}`}"><circle cx="${x(p.C)}" cy="${y(p.G)}" r="13" fill="transparent"/><circle cx="${x(p.C)}" cy="${y(p.G)}" r="4.5" fill="var(--plan)" stroke="var(--bg)" stroke-width="2"/></g>`; }).join('') +
+    `<circle cx="${x(eq.C)}" cy="${y(eq.G)}" r="6" fill="var(--ref)" stroke="var(--bg)" stroke-width="2" data-tip="${`All boars used equally\nIndex ${n1(eq.G)}\nKinship ${pc(eq.C)}`}"/><circle cx="${cx}" cy="${cy}" r="6" fill="var(--now)" stroke="var(--bg)" stroke-width="2" data-tip="${`This plan\nIndex ${n1(S.G)}\nKinship ${pc(S.C)}\nNe ${neT(S)}`}"/><text class="k" x="${cx + (right ? 12 : -12)}" y="${cy + 20}" text-anchor="${right ? 'start' : 'end'}">${n1(S.G)}</text>`;
+}
+function drawScat(P, D) {
+  const el = $('scat'), w = W(el), h = 330, pts = D.flatMap(d => B.map(b => [(I(d) + I(b)) / 2, k(d, b)])), xs = pts.map(p => p[0]), top = Math.max(limF() * 1.15, ...pts.map(p => p[1])) * 1.04, xa = Math.min(...xs), xb = Math.max(...xs), px = (xb - xa || 1) * 0.04;
+  const a = axes(w, h, 44, xa - px, xb + px, -top * 0.02, top, v => +v.toFixed(1), v => pc(Math.max(0, v), top > 0.1 ? 0 : 1), 'Offspring index', 'Offspring F'), {x, y} = a;
+  el.innerHTML = a.svg + `<path d="${pts.map(p => `M${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}h0`).join('')}" stroke="var(--ref)" stroke-width="4" stroke-linecap="round" opacity=".7" fill="none"/><line x1="44" x2="${w - 14}" y1="${y(limF())}" y2="${y(limF())}" stroke="var(--ink)" stroke-dasharray="4 4"/><text class="k" x="${w - 14}" y="${y(limF()) - 6}" text-anchor="end">F limit ${st.set.lim}%</text>` +
+    [...P].map(([d, b]) => `<circle data-act data-hd="${esc(d)}" data-hb="${esc(b)}" cx="${x((I(d) + I(b)) / 2)}" cy="${y(k(d, b))}" r="4.5" fill="var(--plan)" stroke="var(--bg)" stroke-width="1.5" data-tip="${esc(`${d} x ${b}\nOffspring index ${n1((I(d) + I(b)) / 2)}\nOffspring F ${pc(k(d, b))}`)}"/>`).join('');
+}
+const FB = [['0-0.5', 0, .005], ['0.5-1', .005, .01], ['1-2', .01, .02], ['2-3', .02, .03], ['3-6.25', .03, .0625], ['6.25+', .0625, 9]];
+const idxBins = a => { const lo = Math.min(...a), t = ticks(lo, Math.max(...a), 9), s = t.length > 1 ? t[1] - t[0] : 10, o = Math.floor(lo / s) * s, out = []; for (let v = o; v <= Math.max(...a); v += s) out.push([`${+v.toFixed(1)}`, v, v + s]); return out; };
+function drawBars(id, bins, plan, rnd, what) {
+  const el = $(id), w = W(el), h = 220, sh = a => bins.map(b => a.filter(v => v >= b[1] && v < b[2]).length / (a.length || 1)), A = sh(plan), R = sh(rnd), top = Math.max(.01, ...A, ...R), g = w / bins.length, y = v => h - 28 - v / top * (h - 54), bw = Math.min(24, g * .36), idx = what === 'Index';
+  const bar = (x, v, c, t) => `<path d="M${x},${h - 28}V${y(v)}h${bw}V${h - 28}z" fill="${c}"${v ? '' : ' display="none"'} data-tip="${esc(t)}"/>`;
+  el.innerHTML = `<line x1="0" x2="${w}" y1="${h - 28}" y2="${h - 28}" stroke="var(--ref)"/>` + bins.map((b, i) => { const m = g * (i + .5), t = idx ? `Index ${b[0]} to ${+b[2].toFixed(1)}` : `F ${b[0]}%`, n = plan.filter(v => v >= b[1] && v < b[2]).length;
+    return bar(m - bw - 1, A[i], 'var(--plan)', `${t}\nPlan: ${n} matings (${pc(A[i], 0)})`) + bar(m + 1, R[i], 'var(--ref)', `${t}\nEqual random use: ${pc(R[i], 0)}`) + (A[i] >= .01 ? `<text class="k" x="${m - bw / 2 - 1}" y="${y(A[i]) - 6}" text-anchor="middle">${pc(A[i], 0)}</text>` : '') + `<text x="${m}" y="${h - 8}" text-anchor="middle">${b[0]}${idx ? '+' : ''}</text>`; }).join('');
+}
+function drawUsage(P) {
+  const sts = [...new Set(females(view).map(d => info.get(d).status || 'Dam'))], col = s => `var(--c${Math.min(4, sts.indexOf(s))})`, cnt = {}, r = res[view]; P.forEach(x => cnt[x] = (cnt[x] || 0) + 1);
+  const top = Math.max(1, ...Object.values(cnt)), caps = new Map(r ? B.map((b, i) => [b, r.max[i]]) : []), tb = males(view).some(b => info.get(b).tb);
+  $('ukey').innerHTML = sts.map(f => `<span><i style="background:${col(f)}"></i>${esc(f)}</span>`).join('');
+  $('usage').innerHTML = `<thead><tr><th>Use</th><th>Boar</th><th class="n">Index</th><th class="n">F, %</th>${tb ? '<th class="n">TB Total</th>' : ''}${sts.map(s => `<th class="n">${esc(s)}</th>`).join('')}<th class="n">Matings</th><th style="width:220px"></th><th class="n">Offspring F, %</th><th>Max</th></tr></thead><tbody>` + males(view).map(b => { const on = !st.off.includes(b), n = cnt[b] || 0, mine = [...P].filter(x => x[1] === b).map(x => x[0]), i = info.get(b), by = sts.map(s => mine.filter(d => (info.get(d).status || 'Dam') === s).length);
+    return `<tr class="${on ? '' : 'off'}"><td><input type="checkbox" data-off="${esc(b)}" aria-label="Use boar ${esc(b)}"${on ? ' checked' : ''}></td><td>${esc(b)}</td><td class="n">${+I(b).toFixed(1)}</td><td class="n">${(100 * kin.F.get(b)).toFixed(2)}</td>${tb ? `<td class="n">${i.tb ?? ''}</td>` : ''}${by.map(c => `<td class="n">${c || ''}</td>`).join('')}<td class="n"><b>${n}</b>${on && n > (caps.get(b) ?? 1e9) ? ' !' : ''}</td><td><div class="trk" style="width:210px">${by.map((c, j) => c ? `<i style="width:${c / top * 100}%;background:${col(sts[j])}" data-tip="${esc(`${b}: ${c} ${sts[j]}`)}"></i>` : '').join('')}</div></td><td class="n">${mine.length ? (100 * mean(mine.map(d => k(d, b)))).toFixed(2) : ''}</td><td><input type="number" min="0" step="1" data-lim="${esc(b)}" aria-label="Maximum dams for ${esc(b)}" placeholder="${st.set.cap}" value="${st.lim[b] ?? ''}"${on ? '' : ' disabled'}></td></tr>`; }).join('') + '</tbody>';
+}
+function drawScen(P, D) {
+  const rows = [['This plan', S]], add = (n, t) => { try { const o = solve(view, t, {}); rows.push([n + (t.ne && o.bal.lo.C > o.bal.ceiling ? ' (not reachable)' : ''), stats(view, o.pick, Bal)]); } catch (e) { rows.push([n, null]); } };
+  add('0 degrees', {deg: 0}); add('Ne 50', {ne: 50}); add('Ne 100', {ne: 100}); add('45 degrees', {deg: 45}); add('90 degrees', {deg: 90});
+  $('scen').innerHTML = '<thead><tr><th>Setting</th><th class="n">Index</th><th class="n">Mean F</th><th class="n">Max F</th><th class="n">Rise</th><th class="n">Ne</th></tr></thead><tbody>' + rows.map(([n, s]) => `<tr><td>${esc(n)}</td>` + (s ? `<td class="n">${n1(s.G)}</td><td class="n">${pc(s.F)}</td><td class="n">${pc(s.max)}</td><td class="n">${pc(Math.max(0, s.rise))}</td><td class="n">${neT(s)}</td>` : '<td colspan="5">Not possible with these limits</td>') + '</tr>').join('') + '</tbody>';
+}
+function rowsShown() {
+  const q = ascii($('q').value).toUpperCase(), s = $('show').value;
+  return females(view).filter(d => { const b = st.plan[d], sk = st.skip.includes(d) || !b; if (q && !d.toUpperCase().includes(q) && !(b || '').toUpperCase().includes(q)) return false; return !s || (s === 'skip' ? sk : !sk && (s === 'pin' ? st.pins[d] : k(d, b) >= limF())); });
+}
+function drawPlan() {
+  const r = rowsShown(), two = farms.length > 1, f2 = x => (100 * x).toFixed(2), sp = two ? 5 : 4;
+  $('plan').innerHTML = `<thead><tr><th colspan="${two ? 4 : 3}">Dam</th><th class="c" colspan="${sp}">Option 1</th><th class="c" colspan="3">Option 2</th><th class="c" colspan="3">Option 3</th></tr><tr><th style="left:0;z-index:3">ID</th>${two ? '<th>Farm</th>' : ''}<th>Status</th><th class="n">Index</th><th>Boar</th>${two ? '<th>Transfer</th>' : ''}<th class="n">Index</th><th class="n">F, %</th><th>Result</th>` + '<th>Boar</th><th class="n">Index</th><th class="n">F, %</th>'.repeat(2) + '</tr></thead><tbody>' + r.map(d => {
+    const sk = st.skip.includes(d) || !st.plan[d], o = sk ? [] : options(d), i = info.get(d), g = x => `<td class="n">${n1((I(d) + I(x)) / 2)}</td><td class="n">${f2(k(d, x))}</td>`;
+    return `<tr data-dam="${esc(d)}"${d === sel.dam ? ' class="sel"' : ''}><td><button data-dam="${esc(d)}">${esc(d)}</button></td>${two ? `<td>${esc(i.farm)}</td>` : ''}<td>${esc(i.status)}</td><td class="n">${+I(d).toFixed(1)}</td>` +
+      (sk ? `<td colspan="${sp + 6}">Not mated</td>` : `<td><b>${esc(o[0])}</b>${st.pins[d] ? ' *' : ''}</td>${two ? `<td>${esc(xfer(o[0], d))}</td>` : ''}${g(o[0])}<td class="res ${result(k(d, o[0]))}">${result(k(d, o[0]))}</td>` + [1, 2].map(j => o[j] ? `<td><button data-use="${esc(o[j])}" data-for="${esc(d)}" aria-label="Use ${esc(o[j])} for ${esc(d)}">${esc(o[j])}</button></td>${g(o[j])}` : '<td colspan="3"></td>').join('')) + '</tr>';
+  }).join('') + (r.length ? '' : '<tr><td colspan="16">No dam found</td></tr>') + '</tbody>';
+}
+/* exact split of kinship over ancestors: f(x,y) = 1/2 sum t(x,a) t(y,a) d(a) */
+function shares(x, y) {
+  const flow = r => { const t = new Map(), go = (v, w) => { t.set(v, (t.get(v) || 0) + w); const p = ped.get(v) || {}; if (p.s) go(p.s, w / 2); if (p.d) go(p.d, w / 2); }; go(r, 1); return t; };
+  const a = flow(x), b = flow(y), F = v => kin.F.get(v) || 0;
+  return [...a].filter(([v]) => b.has(v)).map(([v, t]) => { const p = ped.get(v) || {}; return [v, t * b.get(v) * (1 - (p.s ? .25 * (1 + F(p.s)) : 0) - (p.d ? .25 * (1 + F(p.d)) : 0)) / 2]; }).sort((p, q) => q[1] - p[1]);
+}
+function tree(root, y0, shared, role) {
+  const X = [2, 100, 198, 296], H = 23, nodes = [], lines = [], go = (id, g, lo, hi) => { const y = y0 + (lo + hi) / 2 * H; nodes.push([id, X[g], y, g]); if (g === 3) return;
+    const p = ped.get(id) || {}, m = (lo + hi) / 2; [[p.s, lo, m], [p.d, m, hi]].forEach(([q, a, b]) => { if (!q) return; const yy = y0 + (a + b) / 2 * H; lines.push(`<path d="M${X[g] + 92},${y}H${X[g] + 95}V${yy}H${X[g + 1]}" fill="none" stroke="var(--ref)"/>`); go(q, g + 1, a, b); }); };
+  go(root, 0, 0, 8);
+  return lines.join('') + nodes.map(([id, x, y, g]) => { const c = shared.has(id); return `<g data-tip="${esc(`${id}\n${g ? ['', 'Parent', 'Grandparent', 'Great-grandparent'][g] + ' of the ' + role : role}${c ? '\nShared by boar and dam' : ''}`)}"><rect x="${x}" y="${y - 10}" width="92" height="20" rx="4" fill="${c ? 'var(--acc)' : g ? 'var(--card)' : 'var(--ink)'}" stroke="${c || !g ? 'none' : 'var(--line)'}"/><text x="${x + 46}" y="${y + 4}" text-anchor="middle" textLength="${Math.min(86, id.length * 8)}" lengthAdjust="spacingAndGlyphs" style="font-size:12px;fill:${c ? '#2a1d00' : g ? 'var(--ink)' : 'var(--bg)'}">${esc(id)}</text></g>`; }).join('');
+}
+function drawIns() {
+  const d = sel.dam; if (!d) { $('ins').innerHTML = ''; return; }
+  const cur = st.skip.includes(d) ? '' : st.plan[d], R = [...actB(view)].sort((a, b) => k(d, a) - k(d, b)), b = sel.boar && ix.has(sel.boar) ? sel.boar : cur || R[0]; if (!b) { $('ins').innerHTML = ''; return; } sel.boar = b;
+  const top = Math.max(limF() * 1.3, ...R.map(x => k(d, x))), f = k(d, b), sh = shares(b, d), t5 = sh.slice(0, 5);
+  const f2 = x => (100 * x).toFixed(2);
+  $('ins').innerHTML = `<h2>${esc(d)} (${esc(info.get(d).status || 'dam')}, index ${+I(d).toFixed(1)})</h2><div class="rank scroll" style="max-height:250px" tabindex="0" aria-label="Boars for ${esc(d)}"><table><thead><tr><th style="position:sticky;top:0">Boar</th><th class="n" style="position:sticky;top:0">Index</th><th class="n" style="position:sticky;top:0">F, %</th><th style="position:sticky;top:0;width:35%"></th></tr></thead><tbody>` + R.map(x => `<tr class="${x === b ? 'on' : ''}"><td><button data-look="${esc(x)}" aria-pressed="${x === b}">${x === cur ? '<b>' + esc(x) + '</b>' : esc(x)}</button></td><td class="n">${n1((I(d) + I(x)) / 2)}</td><td class="n">${f2(k(d, x))}</td><td><div class="trk"><i style="width:${k(d, x) / top * 100}%;background:${k(d, x) >= limF() ? 'var(--now)' : 'var(--plan)'}"></i></div></td></tr>`).join('') +
+    `</tbody></table></div><div class="tools">` + (b === cur ? `<button data-pin="${esc(d)}">${st.pins[d] ? 'Release' : 'Fix this mating'}</button>` : `<button data-use="${esc(b)}" data-for="${esc(d)}">Use ${esc(b)}</button>`) + `<button data-skip="${esc(d)}">${st.skip.includes(d) ? 'Mate this dam' : 'Do not mate'}</button></div>
+<h3>${esc(b)} x ${esc(d)}, F ${f2(f)}% <span class="res ${result(f)}">${result(f)}</span></h3><svg viewBox="0 0 390 386">${tree(b, 4, new Set(sh.map(s => s[0])), 'boar')}${tree(d, 198, new Set(sh.map(s => s[0])), 'dam')}</svg><p class="note">${sh.length ? 'Yellow = common ancestor' : 'No common ancestor known'}</p>` +
+    (t5.length ? '<table><thead><tr><th>Common ancestor</th><th class="n">Share of F, %</th></tr></thead><tbody>' + t5.map(s => `<tr><td>${esc(s[0])}</td><td class="n">${(100 * s[1]).toFixed(3)}</td></tr>`).join('') + '</tbody></table>' + (sh.length > 5 ? `<p class="note">First 5 of ${sh.length}</p>` : '') : '');
+}
+const STEP = [0.015625, 0.03125, 0.0625, HIGH], hc = v => 'var(--h' + STEP.filter(s => v >= s).length + ')';
+function drawHeat() {
+  $('hkey').innerHTML = ['F under 1.56%', '1.56-3.13%', '3.13-6.25%', '6.25-12.5%', '12.5% or more'].map((t, i) => `<span><i style="background:var(--h${i})"></i>${t}</span>`).join('');
+  const el = $('heat'), D = females(view), R = males(view), L = 92, w = Math.max(760, D.length * 7 + L, el.parentNode.clientWidth), cw = (w - L) / (D.length || 1), ch = 18, h = R.length * ch + 4;
+  el.style.width = w + 'px'; el.setAttribute('height', h);
+  el.innerHTML = R.map((b, r) => `<text x="0" y="${r * ch + 14}">${esc(b)}</text>` + D.map((d, c) => { const v = k(d, b), on = st.plan[d] === b && !st.skip.includes(d); return `<g data-act data-hd="${esc(d)}" data-hb="${esc(b)}" data-tip="${esc(`${d} x ${b}\nOffspring F ${pc(v)} ${result(v)}\nOffspring index ${n1((I(d) + I(b)) / 2)}${on ? '\nIn the plan' : ''}`)}"><rect x="${L + c * cw}" y="${r * ch}" width="${cw - 1}" height="${ch - 1}" fill="${hc(v)}"/>${on ? `<circle cx="${L + c * cw + cw / 2 - .5}" cy="${r * ch + 8.5}" r="${Math.min(4, cw / 2.4)}" fill="var(--acc)" stroke="#2a1d00"/>` : ''}</g>`; }).join('')).join('');
+}
+
+/* ---- events ---- */
+const NUM = {ne: [10, 1000], deg: [0, 90, 1], cap: [1, 500, 1], minm: [0, 50, 1], lim: [0.5, 25], pen: [0, 50], col: [0, 99, 1]};
+const setv = (o, opt = true) => { if (Object.keys(o).every(i => st.set[i] === o[i])) return; change(() => { st.set = {...st.set, ...o}; if ('col' in o) load(st); }, opt); showSet(); };
+FORM.forEach(i => $(i).addEventListener('change', e => { let v = e.target.value; if (NUM[i]) { v = parseFloat(v); if (!isFinite(v)) v = st.set[i]; v = Math.min(NUM[i][1], Math.max(NUM[i][0], NUM[i][2] ? Math.round(v) : v)); e.target.value = v; } setv({[i]: v}, i !== 'alt'); }));
+$('deg').addEventListener('input', e => $('degv').textContent = e.target.value);
+$('usage').addEventListener('change', e => { const t = e.target;
+  if (t.dataset.off) { const b = t.dataset.off; change(() => { st.off = t.checked ? st.off.filter(x => x !== b) : [...st.off, b]; if (!t.checked) st.pins = Object.fromEntries(Object.entries(st.pins).filter(p => p[1] !== b)); }, true); }
+  else if (t.dataset.lim) { const v = parseInt(t.value, 10); change(() => { const l = {...st.lim}; if (v >= 0) l[t.dataset.lim] = v; else delete l[t.dataset.lim]; st.lim = l; }, true); } });
+const look = (d, b) => { sel = {dam: d, boar: b || ''}; drawIns(); document.querySelectorAll('#plan tr[data-dam]').forEach(r => r.classList.toggle('sel', r.dataset.dam === d)); };
+document.addEventListener('click', e => { const t = e.target.closest('[data-use],[data-pin],[data-skip],[data-look],[data-deg],[data-br],[data-tab],[data-hd],[data-dam]'); if (!t) return; const a = t.dataset;
+  if (a.use) { sel = {dam: a.for, boar: a.use}; change(() => { st.plan = {...st.plan, [a.for]: a.use}; st.pins = {...st.pins, [a.for]: a.use}; st.skip = st.skip.filter(x => x !== a.for); }); }
+  else if (a.pin) change(() => { const p = {...st.pins}; if (p[a.pin]) delete p[a.pin]; else p[a.pin] = st.plan[a.pin]; st.pins = p; });
+  else if (a.skip) change(() => { const on = st.skip.includes(a.skip); st.skip = on ? st.skip.filter(x => x !== a.skip) : [...st.skip, a.skip]; const p = {...st.pins}; delete p[a.skip]; st.pins = p; if (on && !st.plan[a.skip]) st.plan = {...st.plan, [a.skip]: options(a.skip)[0]}; });
+  else if (a.tab) { tab = a.tab; render(); }
+  else if (a.br) { view = a.br; sel = {dam: actD(view)[0] || females(view)[0] || '', boar: ''}; render(); $('seg').querySelector('[aria-pressed=true]').focus(); }
+  else if (a.look) { const y = document.querySelector('.rank').scrollTop; look(sel.dam, a.look); const l = document.querySelector('.rank'); if (l) l.scrollTop = y; } else if (a.deg) setv({mode: 'deg', deg: +a.deg}); else if (a.hd) { sel = {dam: a.hd, boar: a.hb}; tab = 'plan'; render(); const e = $('plan').querySelector('tr.sel'); if (e) e.scrollIntoView({block: 'center'}); } else if (a.dam) look(a.dam); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.deg) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', {bubbles: true})); } });
+document.querySelector('[role=tablist]').addEventListener('keydown', e => { const t = [...document.querySelectorAll('[data-tab]')], i = t.indexOf(e.target), n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (n && i >= 0) { const x = t[(i + n + t.length) % t.length]; x.focus(); x.click(); } });
+$('q').addEventListener('input', drawPlan); $('show').addEventListener('change', drawPlan);
+$('undo').onclick = () => { const h = hist.pop(); if (!h) return; const c = st.set.col; Object.assign(st, JSON.parse(h)); if (st.set.col !== c) load(st); update(); showSet(); };
+$('redo').onclick = () => change(() => {}, true);
+$('clear').onclick = () => change(() => { st.pins = {}; st.skip = []; }, true);
+const tip = $('tip'), show = (t, x, y) => { tip.textContent = t; tip.style.display = 'block'; tip.style.left = Math.max(6, Math.min(innerWidth - tip.offsetWidth - 8, x + 14)) + 'px'; tip.style.top = (y + 18 + tip.offsetHeight > innerHeight ? y - tip.offsetHeight - 10 : y + 18) + 'px'; };
+document.addEventListener('pointermove', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) show(t.dataset.tip, e.clientX, e.clientY); else tip.style.display = 'none'; });
+document.addEventListener('focusin', e => { const t = e.target.dataset && e.target.dataset.tip; if (t) { const r = e.target.getBoundingClientRect(); show(t, r.left, r.bottom); } else tip.style.display = 'none'; });
+
+/* ---- reading files ---- */
+const ID = /^[A-Z0-9]{6,16}$/, cid = v => { const s = String(v ?? '').trim().toUpperCase(); return !s || s === '.' || s === '0' || s === 'NA' ? '' : s; }, IDX = /^(index|si(_|\d|$)|ebv|tsi)/i;
+const NAMES = {id: ['id', 'so_tai'], s: ['sire', 's', 'bo'], d: ['dam', 'd', 'me'], sex: ['sex', 'gioi_tinh'], dob: ['dob', 'birth_year', 'birthdate'], farm: ['trai', 'farm'], status: ['tinh_trang', 'status'], breed: ['breed', 'giong', 'line'], tb: ['tb_total', 'tb']};
+const book = async f => { if (typeof XLSX === 'undefined') throw new Error('The Excel reader did not load. Connect to the internet and open the page again.');
+  if (/\.(ped|txt)$/i.test(f.name)) { const r = (await f.text()).trim().split(/\r?\n/).map(l => l.trim().split(/[\s,;]+/)); return [{n: f.name, a: cid(r[0][0]) === 'ID' ? r : [['ID', 'Sire', 'Dam', 'DOB', 'Sex'], ...r]}]; }
+  const wb = XLSX.read(await f.arrayBuffer(), {dense: true}); return wb.SheetNames.map(n => ({n, a: XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: ''})})); };
+function tables(sheets, ok) {
+  const out = []; for (const {n, a} of sheets) for (let i = 0; i < Math.min(12, a.length); i++) { const raw = Array.from(a[i], ascii), h = raw.map(x => x.toLowerCase()), c = {}; for (const f in NAMES) c[f] = NAMES[f].map(x => h.indexOf(x)).find(x => x >= 0) ?? -1; c.idx = raw.map((x, j) => IDX.test(x) ? j : -1).filter(j => j >= 0); if (c.id >= 0 && ok(c)) { out.push({n, h: raw, c, rows: a.slice(i + 1)}); break; } } return out;
+}
+const year = v => typeof v === 'number' ? (v > 20000 && v < 80000 ? new Date((v - 25569) * 864e5).getUTCFullYear() : v > 1980 && v < 2100 ? v : +String(v).slice(0, 4) || '') : (String(v).match(/(19|20)\d\d/) || [''])[0];
+const sexOf = v => { const s = ascii(v).toUpperCase(); return /^(M|MALE|BOAR|DUC|B)$/.test(s) ? 'M' : /^(F|FEMALE|GILT|SOW|CAI|G|S)$/.test(s) ? 'F' : ''; };
+/* ancestors of the list from the loaded pedigree, plus index values */
+function subset(raw, base) {
+  if (!full) return {anc: base.anc, vals: base.vals, cols: base.cols, pedN: base.pedN, raw};
+  const seen = new Set(), stack = raw.map(r => r[0]), anc = [], vals = {}; while (stack.length) { const i = stack.pop(), p = full.map.get(i); if (!p || seen.has(i)) continue; seen.add(i); const s = full.map.has(p.s) ? p.s : '', d = full.map.has(p.d) ? p.d : ''; anc.push([i, s, d, p.sex, p.y]); if (s) stack.push(s); if (d) stack.push(d); }
+  raw = raw.map(r => { const p = full.map.get(r[0]); if (p) vals[r[0]] = p.v || []; return [r[0], r[1], r[2], r[3], r[4] || (p && p.farm) || '', r[5]]; });
+  return {anc, vals, cols: full.cols, pedN: full.map.size, raw};
+}
+function swap(next, msgs) { const old = st; let notes; try { notes = load(next); } catch (x) { load(old); throw x; } hist = []; const c = sexClash(next); say([...msgs, ...notes, c].filter(Boolean).join('\n')); update(true); }
+const sexClash = s => { const m = new Map(s.anc.map(a => [a[0], a[3]])), b = s.raw.filter(r => m.get(r[0]) && m.get(r[0]) !== r[1]).map(r => r[0]); return b.length ? `${b.length} animals have a different sex in the pedigree; the list was used: ${b.slice(0, 8).join(', ')}` : ''; };
+const busy = async t => { say(t); await new Promise(r => setTimeout(r, 60)); };
+let waiting = null;
+$('fl').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { await busy(`Reading ${ascii(f.name)}...`);
+    const raw = [], seen = new Set(), dup = [], bad = [];
+    for (const t of tables(await book(f), c => c.sex >= 0)) for (const r of t.rows) { const id = cid(r[t.c.id]); if (!id) continue; const sx = sexOf(r[t.c.sex]); if (!ID.test(id) || !sx) { bad.push(ascii(id)); continue; } if (seen.has(id)) { dup.push(id); continue; } seen.add(id);
+      const g = c => t.c[c] >= 0 ? r[t.c[c]] : '', w = sent(g('sex')); raw.push([id, sx, ascii(g('breed')).toUpperCase() || (id.match(/^[A-Z0-9]{3}([A-Z])/) || [, 'All'])[1], sent(g('status')) || (w.length > 1 ? w : ''), ascii(g('farm')).replace(/_+$/, ''), typeof g('tb') === 'number' ? g('tb') : parseFloat(g('tb')) || null]); }
+    if (!raw.length) throw new Error('No animals found. The sheet needs a header row with ID and Sex (Boar, Gilt, Sow, or M, F).');
+    const name = ascii(f.name.replace(/\.\w+$/, '')), known = full ? full.map : new Map(st.anc.map(a => [a[0], 1])), miss = raw.filter(r => !known.has(r[0])).length;
+    waiting = {name, raw};
+    if (miss && !full) { say(`Read ${raw.length} animals from ${name}. ${miss} of them are not in the pedigree saved here. Now load the pedigree file, and the plan will be made at once.`); return; }
+    swap({...fresh(), name, set: {...st.set}, ...subset(raw, st)}, [`Loaded ${raw.filter(r => r[1] === 'F').length} dams and ${raw.filter(r => r[1] === 'M').length} boars from ${name}.`, dup.length ? `Skipped ${dup.length} repeated ID: ${dup.slice(0, 8).join(', ')}` : '', bad.length ? `Skipped ${bad.length} rows with a wrong ID or sex: ${bad.slice(0, 8).join(', ')}` : '']); waiting = null;
+  } catch (x) { say(x.message, true); } });
+$('fp').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+  try { const map = new Map(), cols = [], junk = []; let dup = 0, sheets = 0;
+    for (const f of fs) { await busy(`Reading ${ascii(f.name)}. A large pedigree takes several seconds...`);
+      for (const t of tables(await book(f), c => c.s >= 0 && c.d >= 0 || c.idx.length)) { sheets++; const own = new Set(), at = t.c.idx.map(j => { let p = cols.indexOf(t.h[j]); if (p < 0) p = cols.push(t.h[j]) - 1; return [j, p]; }), hasP = t.c.s >= 0 && t.c.d >= 0;
+        for (const r of t.rows) { const id = cid(r[t.c.id]); if (!id) continue; if (!ID.test(id)) { junk.push(ascii(id)); continue; } if (own.has(id)) dup++; own.add(id);
+          const p = map.get(id) || {s: '', d: '', sex: '', y: '', farm: '', v: []}; if (hasP) { p.s = p.s || cid(r[t.c.s]); p.d = p.d || cid(r[t.c.d]); p.ped = 1; } if (t.c.sex >= 0) p.sex = p.sex || sexOf(r[t.c.sex]); if (t.c.dob >= 0) p.y = p.y || year(r[t.c.dob]); if (t.c.farm >= 0) p.farm = p.farm || ascii(r[t.c.farm]).replace(/_+$/, '');
+          for (const [j, q] of at) { const v = typeof r[j] === 'number' ? r[j] : parseFloat(r[j]); if (isFinite(v)) p.v[q] = v; } map.set(id, p); } } }
+    if (!sheets || !map.size) throw new Error('No pedigree found. The file needs a header row with ID, Sire and Dam.');
+    if (![...map.values()].some(p => p.ped)) { const src = full ? full.map : new Map(st.anc.map(a => [a[0], {s: a[1], d: a[2], sex: a[3], y: a[4], farm: ''}])); map.forEach((p, i) => { const o = src.get(i); if (o) o.v = p.v; }); full = {map: src, cols}; } else full = {map, cols};
+    const w = waiting || st, note = [`Read ${full.map.size.toLocaleString('en-US')} animals. Index: ${cols.join(', ') || 'none found, so the plan uses kinship only'}.`, dup ? `${dup} repeated ID, first parents kept.` : '', junk.length ? `Skipped ${junk.length} rows that are not IDs: ${junk.slice(0, 5).join(', ')}` : ''];
+    swap({...fresh(), name: w.name, set: {...st.set, col: 0}, ...subset(w.raw, st)}, note); waiting = null;
+  } catch (x) { say(x.message, true); } });
+let armed = 0; $('reset').onclick = () => { if (Date.now() - armed > 4000) { armed = Date.now(); $('reset').textContent = 'Click again to reset'; setTimeout(() => $('reset').textContent = 'Reset to example', 4000); return; } armed = 0; $('reset').textContent = 'Reset to example'; hist = []; full = waiting = null; load(fresh()); say(''); update(true); };
+
+/* ---- output ---- */
+function planRows() { return breeds.flatMap(b => actD(b)).filter(d => st.plan[d]).map(d => { const p = ped.get(d) || {}, r = {FARM: farm(d), BREED: breed(d), DAM: d, Status: info.get(d).status, SIR_DAM: p.s || '', DAM_DAM: p.d || '', F_DAM: kin.F.get(d), INDEX_DAM: I(d)};
+  options(d).forEach((x, i) => { const o = `Option${i + 1}_`, f = k(d, x); r[o + 'BOAR'] = x; r[o + 'FARM'] = farm(x); r[o + 'SEMEN_TRANSFER'] = xfer(x, d); r[o + 'F_OFFSPRING'] = f; r[o + 'F_BOAR'] = kin.F.get(x); r[o + 'INDEX_BOAR'] = I(x); r[o + 'INDEX_OFFSPRING'] = (I(d) + I(x)) / 2; r[o + 'RESULT'] = result(f); }); return r; }).sort((a, b) => { for (const c of ['BREED', 'FARM', 'Option1_BOAR']) if (a[c] !== b[c]) return a[c] < b[c] ? -1 : 1; return a.Option1_F_OFFSPRING - b.Option1_F_OFFSPRING; }); }
+function workbook() {
+  const now = new Date(), z = n => String(n).padStart(2, '0'), R = planRows(), wb = XLSX.utils.book_new(), day = `${now.getFullYear()}-${z(now.getMonth() + 1)}-${z(now.getDate())}`;
+  const add = (name, rows, notes = []) => { if (!rows.length) return; const ws = XLSX.utils.aoa_to_sheet([...notes.map(n => [n]), ...(notes.length ? [[]] : [])]), at = notes.length ? notes.length + 1 : 0; XLSX.utils.sheet_add_json(ws, rows, {origin: at}); const heads = Object.keys(rows[0]);
+    heads.forEach((h, c) => { const f = /(^|_)F(_|$)|^Kinship_mean|_pct$/.test(h) && !/^N_/.test(h) || /^Kinship_matrix/.test(name) && c > 1, g = /^INDEX|_INDEX_|^Index_/.test(h); if (f || g) for (let r = at + 1; r <= at + rows.length; r++) { const x = ws[XLSX.utils.encode_cell({r, c})]; if (x && x.t === 'n') x.z = f ? '0.00%' : '0.0'; } }); ws['!cols'] = heads.map(h => ({wch: Math.max(11, h.length + 2)})); XLSX.utils.book_append_sheet(wb, ws, name); };
+  const bal = st.set.mode === 'ne' ? `Ne ${st.set.ne}` : `${st.set.deg} degrees`;
+  add('Mating_3_options', R, [`Created ${day} ${z(now.getHours())}:${z(now.getMinutes())} | Pig mating planner | index ${st.cols[st.set.col] || '-'} | balance ${bal}`, `Expected offspring F = sire-dam kinship. OK < ${st.set.lim}% | Limit ${st.set.lim}% up to 12.5% | Do_not_mate >= 12.5%`, `Option1 = plan. Option2-3 = backup boars with the ${st.set.alt === 'i' ? 'highest index under the F limit' : 'next lowest offspring F'}. INDEX_OFFSPRING = mean of both parents.`]);
+  add('Dams_by_boar', R.map(r => ({BREED: r.BREED, BOAR: r.Option1_BOAR, INDEX_BOAR: r.Option1_INDEX_BOAR, BOAR_FARM: r.Option1_FARM, DAM: r.DAM, DAM_FARM: r.FARM, SEMEN_TRANSFER: r.Option1_SEMEN_TRANSFER, F_OFFSPRING: r.Option1_F_OFFSPRING, INDEX_OFFSPRING: r.Option1_INDEX_OFFSPRING, RESULT: r.Option1_RESULT})).sort((a, b) => a.BREED < b.BREED ? -1 : a.BREED > b.BREED ? 1 : a.BOAR < b.BOAR ? -1 : a.BOAR > b.BOAR ? 1 : a.F_OFFSPRING - b.F_OFFSPRING));
+  add('Boar_usage', breeds.flatMap(b => { const P = planPick(b), D = [...P.keys()]; return actB(b).map((x, i) => { const ds = D.filter(d => P.get(d) === x), p = ped.get(x) || {}; return {BREED: b, BOAR: x, FARM: farm(x), Status: info.get(x).status, SIR_BOAR: p.s || '', DAM_BOAR: p.d || '', F_BOAR: kin.F.get(x), INDEX_BOAR: I(x), TB_Total: info.get(x).tb ?? '', OCS_contribution: res[b] ? +res[b].bal.s[i].toFixed(6) : '', N_matings: ds.length, F_OFFSPRING_mean: ds.length ? mean(ds.map(d => k(d, x))) : '', Kinship_mean_all_dams: mean(D.map(d => k(d, x)))}; }); }));
+  add('Summary', breeds.flatMap(b => { const P = planPick(b); if (!res[b] || !P.size || ![...P.values()].every(x => actB(b).includes(x))) return []; const s = stats(b, P, res[b].bal); return [{BREED: b, N_dams: P.size, N_boars_used: s.used, INDEX_OFFSPRING_mean: s.G, F_OFFSPRING_mean: s.F, F_OFFSPRING_max: s.max, N_matings_at_F_limit: s.f.filter(f => f >= limF()).length, Kinship_mean_now: res[b].bal.now, Kinship_mean_parents: s.C, Kinship_rise_pct: s.rise, Ne: isFinite(s.ne) ? +s.ne.toFixed(1) : ''}]; }));
+  breeds.forEach(b => add(('Kinship_matrix_' + b).slice(0, 31), actD(b).map(d => ({DAM: d, FARM: farm(d), ...Object.fromEntries(actB(b).map(x => [x, k(d, x)]))}))));
+  add('Settings', [['Mating_list', st.name], ['Pedigree_animals', st.pedN], ['Index_column', st.cols[st.set.col] || ''], ['Balance', bal], ['Max_dams_per_boar', st.set.cap], ['Min_dams_per_boar', st.set.minm], ['F_limit', st.set.lim / 100], ['Backup_order', st.set.alt === 'i' ? 'Highest_index' : 'Lowest_F'], ['Transfer_penalty', farms.length > 1 ? st.set.pen / 100 : ''], ['Boars_resting', st.off.join(', ')], ['Boar_own_limits', Object.entries(st.lim).map(x => x.join(':')).join(', ')], ['Fixed_by_hand', Object.entries(st.pins).map(x => x.join('_x_')).join(', ')], ['Dams_not_mated', st.skip.join(', ')]].map(([Setting, Value]) => ({Setting, Value})));
+  return {wb, name: `mating_list_${String(now.getFullYear()).slice(2)}${z(now.getMonth() + 1)}${z(now.getDate())}.xlsx`};
+}
+self.plannerWorkbook = workbook;
+$('exp').onclick = async () => { try {
+  if (typeof XLSX === 'undefined') throw new Error('The Excel writer did not load. Connect to the internet and open the page again.');
+  const {wb, name} = workbook();
+  if (window.claude && window.claude.use) { const d = await window.claude.use('downloads'); if (!d) throw new Error('This view cannot save files. Use Copy table and paste into Excel instead.'); await d.save({filename: name, data: new Blob([XLSX.write(wb, {type: 'array', bookType: 'xlsx'})], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}); }
+  else XLSX.writeFile(wb, name);
+} catch (x) { say('Export did not finish. ' + (x.message || ''), true); } };
+$('copy').onclick = async () => { const R = planRows(), h = Object.keys(R[0] || {}); try { await navigator.clipboard.writeText([h, ...R.map(r => h.map(c => r[c] ?? ''))].map(r => r.join('\t')).join('\n')); $('copy').textContent = 'Copied'; } catch (e) { $('copy').textContent = 'Copy was blocked'; } setTimeout(() => $('copy').textContent = 'Copy table', 1800); };
+
+/* ---- start ---- */
+function start(data) {
+  let s = data && data.raw ? data : null; if (!s) try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* no saved work */ }
+  try { load(s && s.raw ? {...fresh(), ...s, set: {...SET, ...s.set}} : fresh()); } catch (e) { load(fresh()); }
+  update(); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; if (st.plan) render(); } });
+}
+start();
+}
+</script>
+</body></html>
