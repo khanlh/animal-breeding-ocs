@@ -120,10 +120,7 @@ The browser opens `http://127.0.0.1:8765`. Keep all 3 files in the same folder, 
 
 ### Command line
 
-Step 0 – simulated input, to try the workflow without real data (writes `simulated_data/`):
-```bash
-python make_example_data.py
-```
+The repo includes simulated input for two lines in `simulated_data/`, so the commands below run as they are. To create the same data again, run `python make_example_data.py`.
 
 Step 1 – selection index:
 ```bash
@@ -145,7 +142,7 @@ For all options: `python si_cal.py --help`, `Rscript optiSel_pig.R --help`.
 
 ## Example results (simulated data)
 
-Output of the commands above on the herd from `make_example_data.py`, with optiSel 2.1.0: candidates born in 2026, 40 sires, 400 dams, target Ne 50, 1–30 matings per sire. **All animals and values are invented**; they show what the workflow does, not the performance of any real herd.
+Output of the commands above on the herd in `simulated_data/`, with optiSel 2.1.0: candidates born in 2026, 40 sires, 400 dams, target Ne 50, 1–30 matings per sire. **All animals and values are invented**; they show what the workflow does, not the performance of any real herd.
 
 | | LL | YY |
 |---|---|---|
@@ -159,12 +156,14 @@ Output of the commands above on the herd from `make_example_data.py`, with optiS
 
 ## Input data
 
+See `simulated_data/blup_LL/` for an example of each file (10,520 simulated animals per line).
+
 - `EBV_ACC.xlsx`: columns `ID`, `EBV_<trait>`, `ACC_<trait>`
 - `blupf90.log`: contains "Genetic variance(s) for effect N"
 - `.dat` file: no header, ID in column 1, first 2 characters of column 4 = birth year (YY)
 - Pedigree file: no header — `ID Sire Dam BirthDate(YYYYMMDD) Sex(F/M)`
 
-> Real data (pedigree, EBVs, etc.) is **not** committed to the repo (see `.gitignore`).
+> Only simulated data is in the repo. Real data (pedigree, EBVs, etc.) is **not** committed (see `.gitignore`).
 
 ## License
 
