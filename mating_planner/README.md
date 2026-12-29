@@ -8,6 +8,8 @@ A single-page tool that turns a mating list into a plan: which boar for which da
 
 ## Method
 
+The ideas are explained with figures in [Concepts](../README.md#concepts).
+
 Per breed, as in `optiSel_pig.R`: highest mean index under the kinship ceiling for the target Ne, whole matings per boar, then Hungarian allocation for the lowest offspring F.
 
 ## Source
